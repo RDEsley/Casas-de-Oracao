@@ -2,14 +2,6 @@
 
 import { useEffect, useRef } from "react";
 
-/** Personagem acenando: WebP animado, com um quadro parado para quem prefere menos movimento. */
-export function WaveArt({ className }: { className?: string }) {
-  return <picture className={className}>
-    <source media="(prefers-reduced-motion: reduce)" srcSet="/animations/donation-wave-still.webp" />
-    <img src="/animations/donation-wave.webp" alt="" width={336} height={293} />
-  </picture>;
-}
-
 /**
  * Animação Lottie decorativa. O player e o arquivo só são baixados quando ela aparece na tela;
  * se falhar, o espaço fica vazio e nada mais é afetado. Com `from` e `to` (quadros da

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { DONATION } from "../lib/donation";
 import { settleInvite } from "../lib/invite";
 import { buildPixCode } from "../lib/pix";
-import { WaveArt } from "./DonationArt";
+import { HeartArt } from "./DonationArt";
 import PixQrCode from "./PixQrCode";
 
 const formatMoney = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -85,7 +85,7 @@ export default function DonationPanel() {
       </div>
 
       {thanked && <div className="donation-thanks" role="status">
-        <WaveArt className="donation-thanks-art" />
+        <HeartArt className="donation-thanks-art" />
         <p><b>Muito obrigado!</b> Agora é só colar o código no Pix do seu banco. O app não fica sabendo se o pagamento foi feito, então o agradecimento já fica aqui: sua ajuda faz diferença de verdade.</p>
       </div>}
 

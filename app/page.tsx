@@ -5,6 +5,7 @@ import Link from "next/link";
 import AppPrompt from "../components/AppPrompt";
 import { isInstalled, openInstall } from "../lib/install";
 import DonationInvite from "../components/DonationInvite";
+import ShareButton from "../components/ShareButton";
 import { SITE } from "../lib/site";
 import {
   Archive,
@@ -608,6 +609,8 @@ export default function Home() {
         </ul>
       </section>}
     </section>
+
+    <ShareButton />
 
     <DonationInvite />
 
