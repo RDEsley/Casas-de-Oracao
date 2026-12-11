@@ -165,6 +165,7 @@ export default function Home() {
   const [places, setPlaces] = useState<SavedPlace[]>([]);
   const [meta, setMeta] = useState<Places | null>(null);
   const [locationOpen, setLocationOpen] = useState(false);
+  const [addressOpen, setAddressOpen] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState("");
   const [placeName, setPlaceName] = useState("");
@@ -440,6 +441,7 @@ export default function Home() {
   const selectedDistance = selectedItem ? distanceText(selectedItem) : null;
   const cityOptions = meta && uf ? Object.entries(meta.states[uf]?.cities ?? {}).sort(([a], [b]) => a.localeCompare(b, "pt-BR")) : [];
   const loading = !today || searching;
+  const originLabel = origin ? (origin.id === "current" ? "Localização atual" : origin.name) : "";
   const needsRegion = view === "explore" && !origin && !uf;
   const hasMore = view === "explore" && search.items.length < search.total;
 
@@ -466,7 +468,7 @@ export default function Home() {
     </header>
 
     <section className="hero" id="top">
-      <h1>Onde congregar?</h1>
+      <div className="hero-title"><h1>Onde congregar?</h1><ShareButton className="share-chip" /></div>
       <p>Casas de oração de todo o Brasil, conforme o relatório oficial.</p>
 
       <div className="finder-card">
@@ -476,21 +478,20 @@ export default function Home() {
           <ChevronDown size={18} />
         </button>
 
-        {!origin && <div className="region-row">
+        <div className={origin ? "region-row inactive" : "region-row"}>
           <label><span><Globe2 size={14} /> Ou escolha o estado</span>
-            <select value={uf} onChange={(event) => changeUf(event.target.value)} aria-label="Estado">
-              <option value="">Estado…</option>
+            <select value={origin ? "" : uf} onChange={(event) => { if (origin) clearOrigin(); changeUf(event.target.value); }} aria-label="Estado">
+              <option value="">{origin ? originLabel : "Estado…"}</option>
               {STATES.map((state) => <option key={state.uf} value={state.uf}>{state.name}{meta?.states[state.uf] ? ` (${meta.states[state.uf].count})` : ""}</option>)}
             </select>
           </label>
           <label><span>Cidade</span>
-            <select value={city} onChange={(event) => { setCity(event.target.value); setVisibleCount(PAGE_SIZE); }} disabled={!uf} aria-label="Cidade">
-              <option value="">Todas as cidades</option>
+            <select value={origin ? "" : city} onChange={(event) => { setCity(event.target.value); setVisibleCount(PAGE_SIZE); }} disabled={!!origin || !uf} aria-label="Cidade">
+              <option value="">{origin ? "Mais próximas de você" : "Todas as cidades"}</option>
               {cityOptions.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}
             </select>
           </label>
-        </div>}
-        {origin && <button className="clear-origin" onClick={clearOrigin}><X size={14} /> Procurar por estado em vez da localização</button>}
+        </div>
 
         <div className="filter-row">
           <div className="day-chips" role="group" aria-label="Dia da semana">
@@ -610,8 +611,6 @@ export default function Home() {
       </section>}
     </section>
 
-    <ShareButton />
-
     <DonationInvite />
 
     <footer>
@@ -634,8 +633,8 @@ export default function Home() {
         <button className="current-location-card" onClick={useCurrentLocation} disabled={locating}><Crosshair size={20} /><span><b>Usar localização atual</b><small>GPS do aparelho, lido na hora</small></span>{locating ? <LoaderCircle className="spin" /> : origin?.id === "current" ? <Check size={18} /> : <ChevronRight size={18} />}</button>
         {locationError && <p className="form-error" role="alert"><Info size={16} /> {locationError}</p>}
         {places.length > 0 && <div className="saved-places"><label>Endereços salvos</label>{places.map((place) => <div className={origin?.id === place.id ? "saved-place active" : "saved-place"} key={place.id}><button onClick={() => selectOrigin(place)}><MapPinned size={18} /><span><b>{place.name}</b><small>{place.address}</small></span>{origin?.id === place.id && <Check size={17} />}</button><button onClick={() => removePlace(place.id)} aria-label={`Excluir ${place.name}`}><Trash2 size={17} /></button></div>)}</div>}
-        <div className="divider"><span>Salvar um endereço</span></div>
-        <form onSubmit={savePlace} className="place-form"><label>Nome<input value={placeName} onChange={(event) => setPlaceName(event.target.value)} placeholder="Casa" required maxLength={40} /></label><label>Endereço<input value={placeAddress} onChange={(event) => setPlaceAddress(event.target.value)} placeholder="Rua, número, bairro, cidade e estado" required /></label><button type="submit" disabled={locating}><Plus size={17} /> Salvar e usar</button></form>
+        <button className="address-toggle" aria-expanded={addressOpen} onClick={() => setAddressOpen((open) => !open)}><MapPinned size={17} /> Prefiro informar um endereço <ChevronDown size={17} className={addressOpen ? "open" : ""} /></button>
+        {addressOpen && <form onSubmit={savePlace} className="place-form"><label>Nome<input value={placeName} onChange={(event) => setPlaceName(event.target.value)} placeholder="Casa" required maxLength={40} /></label><label>Endereço<input value={placeAddress} onChange={(event) => setPlaceAddress(event.target.value)} placeholder="Rua, número, bairro, cidade e estado" required /></label><button type="submit" disabled={locating}><Plus size={17} /> Salvar e usar</button></form>}
         <p className="privacy-note"><ShieldCheck size={14} /> Salvo somente neste aparelho.</p>
       </section>
     </div>}

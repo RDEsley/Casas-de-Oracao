@@ -21,7 +21,7 @@ export default function ShareButton({ className }: { className?: string }) {
     } catch { window.prompt("Copie o link do app:", data.url); }
   };
 
-  return <button className={className ?? "share-button"} onClick={share}>
-    {copied ? <><Check size={16} /> Link copiado</> : <><Share2 size={16} /> Compartilhar app</>}
+  return <button className={className} onClick={share} aria-label="Compartilhar app">
+    {copied ? <><Check size={16} /><span>Link copiado</span></> : <><Share2 size={16} /><span>Compartilhar</span></>}
   </button>;
 }
