@@ -462,9 +462,7 @@ details.nearby-other[open] .nearby-chevron { transform: rotate(180deg); }
 details.nearby-other > p { margin: 0 14px 10px; }
 details.nearby-other > ul { margin: 0 14px 14px; }
 
-.hero-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; }
-.hero-title h1 { min-width: 0; }
-.share-chip { flex: none; height: 38px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: white; color: var(--green); font-size: 13px; font-weight: 700; }
+.share-chip { flex: none; margin: 0 auto 0 10px; height: 38px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: white; color: var(--green); font-size: 13px; font-weight: 700; }
 .share-chip:hover { border-color: var(--green); }
 @media (max-width: 420px) { .share-chip span { display: none; } }
 .region-row.inactive select { border-style: dashed; color: var(--green); font-weight: 600; }

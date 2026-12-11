@@ -463,12 +463,13 @@ export default function Home() {
         <span className="brand-mark"><Image src="/favicons/icon.svg" alt="" width={34} height={34} priority unoptimized /></span>
         <b>{SITE.shortName}</b>
       </a>
+      <ShareButton className="share-chip" />
       {viewTabs("nav-links")}
       {installable && <button className="app-link" onClick={openInstall}><Download size={16} /><span>Instalar app</span></button>}
     </header>
 
     <section className="hero" id="top">
-      <div className="hero-title"><h1>Onde congregar?</h1><ShareButton className="share-chip" /></div>
+      <h1>Onde congregar?</h1>
       <p>Casas de oração de todo o Brasil, conforme o relatório oficial.</p>
 
       <div className="finder-card">
