@@ -61,7 +61,7 @@ type Search = {
   items: ResultItem[];
   total: number;
   unlocatedNearby: ResultItem[];
-  others: Array<{ church: ChurchItem; distanceKm: number; days: string[] }>;
+  others: Array<{ church: ChurchItem; distanceKm: number | null; days: string[] }>;
 };
 // Distâncias de carro já obtidas para um ponto de saída; "failed": o serviço de rotas não respondeu (mostra linha reta, marcada como estimativa).
 type Roads = { originKey: string; failed: boolean; values: Record<string, number> };
@@ -442,6 +442,7 @@ export default function Home() {
   const cityOptions = meta && uf ? Object.entries(meta.states[uf]?.cities ?? {}).sort(([a], [b]) => a.localeCompare(b, "pt-BR")) : [];
   const loading = !today || searching;
   const originLabel = origin ? (origin.id === "current" ? "Localização atual" : origin.name) : "";
+  const textSearch = debouncedQuery.trim() !== "";
   const needsRegion = view === "explore" && !origin && !uf;
   const hasMore = view === "explore" && search.items.length < search.total;
 
@@ -538,18 +539,19 @@ export default function Home() {
         <button onClick={() => setAttempt((value) => value + 1)}><RefreshCw size={15} /> Tentar de novo</button>
       </div>}
 
-      {view === "explore" && search.others.length > 0 && <details className="nearby-other" open={othersOpen} onToggle={(event) => {
+      {view === "explore" && search.others.length > 0 && <details className="nearby-other" open={textSearch || othersOpen} onToggle={(event) => {
         const open = event.currentTarget.open;
+        if (textSearch) return;
         setOthersOpen(open);
         try { localStorage.setItem("ccb-others-open", open ? "1" : "0"); } catch { /* sem armazenamento local */ }
       }}>
-        <summary><h3><MapPin size={16} /> Perto de você, em outros dias <i>{search.others.length}</i></h3><ChevronDown size={18} className="nearby-chevron" /></summary>
-        <p>Estas casas ficam mais perto, mas não têm culto neste filtro ({dayName}{period === "Todos" ? "" : ` · ${period.toLocaleLowerCase("pt-BR")}`}). Toque em um dia para ver.</p>
+        <summary><h3><MapPin size={16} /> {textSearch ? "Encontradas, em outros dias" : "Perto de você, em outros dias"} <i>{search.others.length}</i></h3><ChevronDown size={18} className="nearby-chevron" /></summary>
+        <p>{textSearch ? "Estas casas combinam com a busca" : "Estas casas ficam mais perto"}, mas não têm culto neste filtro ({dayName}{period === "Todos" ? "" : ` · ${period.toLocaleLowerCase("pt-BR")}`}). Toque em um dia para ver.</p>
         <ul>
           {search.others.map(({ church, distanceKm, days }) => {
             const road = roads.values[church.id];
             return <li key={church.id}>
-              <div><b>{church.name}</b><small>{church.city} · {church.state} · ≈ {formatDistance(road ?? distanceKm)} {road !== undefined ? "de carro" : "em linha reta"}</small></div>
+              <div><b>{church.name}</b><small>{church.city} · {church.state}{road !== undefined || distanceKm !== null ? ` · ≈ ${formatDistance(road ?? distanceKm ?? 0)} ${road !== undefined ? "de carro" : "em linha reta"}` : ""}</small></div>
               <div className="nearby-days">
                 {days.map((short) => <button key={short} title={DAYS.find((item) => item.short === short)?.long} onClick={() => { setDay(short); setVisibleCount(PAGE_SIZE); window.scrollTo({ top: 0 }); }}>{short}</button>)}
               </div>
