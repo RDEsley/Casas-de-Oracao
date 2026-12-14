@@ -66,10 +66,10 @@ button, a { transition: background-color 160ms ease, border-color 160ms ease, co
 .tabbar { display: none; }
 
 /* Busca */
-.hero { padding: 40px 20px 28px; text-align: center; background: linear-gradient(180deg, #e9f0fa 0%, var(--background) 100%); }
+.hero { padding: 36px 20px 24px; text-align: center; background: linear-gradient(180deg, #e9f0fa 0%, var(--background) 100%); }
 .hero h1 { margin: 0; font-family: var(--font-display); font-size: clamp(32px, 5vw, 46px); font-weight: 500; letter-spacing: -1.2px; line-height: 1.1; }
-.hero > p { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
-.finder-card { max-width: 1040px; margin: 24px auto 0; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-card); text-align: left; }
+.hero > p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+.finder-card { max-width: 1040px; display: flex; flex-direction: column; gap: 10px; margin: 24px auto 0; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-card); text-align: left; }
 .origin-picker { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 9px 14px 9px 10px; border: 1px solid var(--line); border-radius: 12px; background: #fbfcfb; color: var(--muted); text-align: left; }
 .origin-icon { width: 40px; height: 40px; display: grid; flex: none; place-items: center; border-radius: 10px; background: var(--mint); color: var(--green); }
 .origin-text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
@@ -80,7 +80,7 @@ button, a { transition: background-color 160ms ease, border-color 160ms ease, co
 .origin-picker.attention .origin-icon { background: var(--green); color: white; }
 .origin-picker.attention .origin-text b { color: var(--green-dark); }
 .origin-picker:hover { border-color: #94aad3; }
-.filter-row { display: grid; grid-template-columns: 1.3fr .95fr 1fr; gap: 10px; margin-top: 10px; }
+.filter-row { display: grid; grid-template-columns: 1.3fr .95fr 1fr; gap: 10px; }
 .day-chips, .period-chips { display: flex; gap: 4px; }
 .day-chips button, .period-chips button { height: 44px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--ink-soft); font-size: 13px; font-weight: 600; }
 .day-chips button { position: relative; min-width: 0; flex: 1; padding: 0; }
@@ -96,7 +96,7 @@ button, a { transition: background-color 160ms ease, border-color 160ms ease, co
 .search-field button { display: grid; place-items: center; padding: 6px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
 
 /* Resultados */
-.results-section { width: 100%; max-width: 1200px; flex: 1; margin: 0 auto; padding: 28px 24px 56px; }
+.results-section { width: 100%; max-width: 1200px; flex: 1; margin: 0 auto; padding: 20px 24px 56px; }
 .results-toolbar { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .results-toolbar h2 { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 500; letter-spacing: -.3px; }
 .results-toolbar p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
@@ -254,7 +254,7 @@ footer a { color: var(--green); font-weight: 600; }
   .hero { padding: 22px 12px 14px; }
   .hero h1 { font-size: 30px; }
   .hero > p { font-size: 13px; }
-  .finder-card { margin-top: 16px; padding: 10px; }
+  .finder-card { gap: 8px; margin-top: 16px; padding: 10px; }
   .filter-row { grid-template-columns: 1fr; gap: 8px; }
   .search-field { grid-column: auto; }
   .day-chips { gap: 3px; }
@@ -373,7 +373,8 @@ footer a { color: var(--green); font-weight: 600; }
   position: fixed;
   inset: 0;
   z-index: 100;
-  display: flex;
+  /* Só no app instalado: no navegador a página já chega pronta do servidor e a abertura só atrasaria o conteúdo. */
+  display: none;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -381,6 +382,7 @@ footer a { color: var(--green); font-weight: 600; }
   color: var(--ink);
   animation: splash-in 220ms ease both;
 }
+@media (display-mode: standalone) { .app-splash { display: flex; } }
 .app-splash-mark {
   width: 104px;
   height: 104px;
@@ -429,11 +431,15 @@ footer a { color: var(--green); font-weight: 600; }
 .donation-thanks-art { display: block; width: 84px; height: 84px; flex: none; }
 
 /* Busca por estado e cidade (sem localização) */
-.region-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-.region-row label { display: grid; gap: 4px; min-width: 0; }
-.region-row label > span { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; font-weight: 600; }
-.region-row select { width: 100%; height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--ink); font-size: 15px; }
-.region-row select:disabled { background: #f1f4f8; color: var(--muted); }
+.region-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.region-row select {
+  min-width: 0; width: 100%; height: 44px; padding: 0 34px 0 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2366758a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center;
+  color: var(--ink); font-size: 15px; text-overflow: ellipsis; appearance: none; -webkit-appearance: none;
+}
+.region-row select.placeholder { color: var(--muted); }
+.region-row select option { color: var(--ink); }
+.region-row select:disabled { background-color: #f1f4f8; color: var(--muted); cursor: not-allowed; opacity: 1; }
 .region-row select:focus-visible { outline: 0; border-color: var(--green); box-shadow: 0 0 0 3px rgba(28, 79, 168, .12); }
 
 /* Rota indisponível: posição não confirmada */
@@ -448,7 +454,7 @@ footer a { color: var(--green); font-weight: 600; }
 .nearby-other.unlocated h3 { color: #6b4a0b; }
 .detail-link { padding: 7px 12px; border: 1px solid #e3c079; border-radius: 9px; background: white; color: #6b4a0b; font-size: 13px; font-weight: 700; }
 @media (max-width: 520px) {
-  .region-row select { height: 42px; padding: 0 6px; font-size: 14px; }
+  .region-row select { padding-left: 10px; padding-right: 30px; background-position: right 9px center; }
 }
 
 /* "Perto de você, em outros dias": recolhido por padrão */

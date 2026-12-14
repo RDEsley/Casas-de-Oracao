@@ -184,7 +184,7 @@ export default function Home() {
   const debouncedQuery = useDebounced(query, 300);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setSplashVisible(false), 1100);
+    const timer = window.setTimeout(() => setSplashVisible(false), 600);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -480,18 +480,14 @@ export default function Home() {
         </button>
 
         <div className={origin ? "region-row inactive" : "region-row"}>
-          <label><span><Globe2 size={14} /> Ou escolha o estado</span>
-            <select value={origin ? "" : uf} onChange={(event) => { if (origin) clearOrigin(); changeUf(event.target.value); }} aria-label="Estado">
-              <option value="">{origin ? originLabel : "Estado…"}</option>
-              {STATES.map((state) => <option key={state.uf} value={state.uf}>{state.name}{meta?.states[state.uf] ? ` (${meta.states[state.uf].count})` : ""}</option>)}
-            </select>
-          </label>
-          <label><span>Cidade</span>
-            <select value={origin ? "" : city} onChange={(event) => { setCity(event.target.value); setVisibleCount(PAGE_SIZE); }} disabled={!!origin || !uf} aria-label="Cidade">
-              <option value="">{origin ? "Mais próximas de você" : "Todas as cidades"}</option>
-              {cityOptions.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}
-            </select>
-          </label>
+          <select className={origin || uf ? "" : "placeholder"} value={origin ? "" : uf} onChange={(event) => { if (origin) clearOrigin(); changeUf(event.target.value); }} aria-label="Estado">
+            <option value="">{origin ? originLabel : "Estado"}</option>
+            {STATES.map((state) => <option key={state.uf} value={state.uf}>{state.name}{meta?.states[state.uf] ? ` (${meta.states[state.uf].count})` : ""}</option>)}
+          </select>
+          <select className={origin || city ? "" : "placeholder"} value={origin ? "" : city} onChange={(event) => { setCity(event.target.value); setVisibleCount(PAGE_SIZE); }} disabled={!!origin || !uf} aria-label="Cidade">
+            <option value="">{origin ? "Mais próximas de você" : uf ? "Todas as cidades" : "Cidade"}</option>
+            {cityOptions.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}
+          </select>
         </div>
 
         <div className="filter-row">
