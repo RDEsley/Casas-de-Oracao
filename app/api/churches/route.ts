@@ -7,6 +7,8 @@ export const dynamic = "force-dynamic";
 
 const MAX_LIMIT = 48;
 const MAX_IDS = 150;
+// A base só muda a cada deploy (que limpa o cache da Vercel): buscas repetidas saem da CDN, sem acordar a função.
+const CDN_CACHE = "public, s-maxage=3600, stale-while-revalidate=86400";
 const json = (body: unknown, status = 200, cache = "no-store") =>
   NextResponse.json(body, { status, headers: { "Cache-Control": cache } });
 
@@ -23,7 +25,7 @@ export async function GET(request: Request) {
   if (ids !== null) {
     const list = ids.split(",").map((id) => id.trim()).filter(Boolean);
     if (list.length > MAX_IDS || !list.every((id) => /^BR-\d{2}-\d{4}$/.test(id))) return json({ error: "Lista de casas inválida." }, 400);
-    return json({ churches: await findChurches(list) });
+    return json({ churches: await findChurches(list) }, 200, CDN_CACHE);
   }
 
   const day = params.get("day") ?? "";
@@ -53,7 +55,7 @@ export async function GET(request: Request) {
       limit,
       offset,
     });
-    return json(result);
+    return json(result, 200, CDN_CACHE);
   } catch (error) {
     console.error("[api/churches]", error);
     return json({ error: "Não foi possível consultar as casas de oração agora." }, 500);
