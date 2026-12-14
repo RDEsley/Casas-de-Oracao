@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
     "/api/places": ["./data/churches/index.json"],
   },
   poweredByHeader: false,
+  experimental: { agentUpgrade: "security" },
   headers: async () => [
     { source: "/(.*)", headers: securityHeaders },
     // O navegador precisa revalidar o service worker a cada visita para pegar atualizações.
