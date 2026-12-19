@@ -22,6 +22,14 @@
   </p>
 </div>
 
+## 🖼️ Preview
+
+<div align="center">
+<img src="docs/screenshots/home-desktop.png" width="720" alt="Tela de busca em desktop">
+&nbsp;
+<img src="docs/screenshots/home-mobile.png" width="190" alt="Tela de busca no celular">
+</div>
+
 ---
 
 ## 📌 Sobre o projeto
