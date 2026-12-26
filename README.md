@@ -129,8 +129,8 @@ npm run data:audit -- --n=40 --uf=SP   # sorteia casas confirmadas e procura a C
 ## 🚀 Instalação local
 
 ```bash
-git clone https://github.com/RDEsley/Relatorio-CCB-Brasilia.git
-cd Relatorio-CCB-Brasilia
+git clone https://github.com/RDEsley/Casas-de-Oracao.git
+cd Casas-de-Oracao
 npm ci
 npm run dev
 ```

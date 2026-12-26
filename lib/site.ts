@@ -11,7 +11,7 @@ export const SITE = {
   author: "Richard Esley Silva Oliveira",
   contactEmail: "richardesleyso@gmail.com",
   officialReportUrl: "https://congregacaocristanobrasil.org.br/relatorio",
-  repositoryUrl: "https://github.com/RDEsley/Relatorio-CCB-Brasilia",
+  repositoryUrl: "https://github.com/RDEsley/Casas-de-Oracao",
   legalUpdatedAt: "20 de novembro de 2026",
   privacyUpdatedAt: "25 de dezembro de 2026",
 } as const;
