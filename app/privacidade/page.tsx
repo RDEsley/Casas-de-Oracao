@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ConsentToggle } from "../../components/GoogleAnalytics";
 import LegalPage from "../../components/LegalPage";
+import { GA_ID } from "../../lib/analytics";
 import { SITE } from "../../lib/site";
 
 export const metadata: Metadata = {
@@ -9,8 +11,8 @@ export const metadata: Metadata = {
 };
 
 export default function Privacy() {
-  return <LegalPage title="Política de privacidade">
-    <p>O {SITE.name} não tem cadastro, não tem anúncios e não usa cookies de rastreamento nem ferramentas de análise de audiência. Esta política explica o pouco que é tratado e vale para o site e para o app instalado.</p>
+  return <LegalPage title="Política de privacidade" updated={SITE.privacyUpdatedAt}>
+    <p>O {SITE.name} não tem cadastro, não tem anúncios e não usa dados para publicidade. A audiência é medida {GA_ID ? "sem identificar você, e cookies de estatística só são usados se você aceitar" : "por contagem de visitas, sem cookies e sem identificar você"}. Esta política explica o pouco que é tratado e vale para o site e para o app instalado.</p>
 
     <h2>1. Quem é o responsável</h2>
     <p>{SITE.author}, pessoa física, criador e mantenedor do app. Contato: <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>. {SITE.independence}</p>
@@ -24,6 +26,12 @@ export default function Privacy() {
     <p>Favoritos, arquivados, filtros, a escolha de adiar o convite de instalação e a contagem de quantas vezes você abriu o app (usada só para mostrar o convite de apoio uma única vez) ficam somente no seu aparelho (armazenamento local do navegador). O app instalado também guarda no aparelho uma cópia das páginas para abrir sem conexão.</p>
     <h3>Registros técnicos</h3>
     <p>A hospedagem (Vercel) registra dados técnicos de acesso, como endereço IP, data, hora e navegador, para manter o serviço funcionando e seguro. Esses registros não são usados para identificar você.</p>
+    <h3>Estatísticas de uso</h3>
+    <p>Para saber quantas pessoas usam o app, contamos as visitas com o Vercel Web Analytics, que <b>não usa cookies</b>. Ele registra a página aberta, o site de onde a visita veio, o país, o tipo de aparelho, o sistema e o navegador. Sua localização por GPS, seus endereços e suas buscas não são enviados.</p>
+    {GA_ID && <>
+      <p>Se você tocar em “Aceitar” no aviso de estatísticas, também usamos o Google Analytics, que grava cookies no aparelho e envia ao Google dados de navegação, como páginas vistas, tipo de aparelho e região aproximada. Sem o seu aceite ele não é carregado, e o app funciona do mesmo jeito.</p>
+      <ConsentToggle />
+    </>}
 
     <h2>3. Doações</h2>
     <p>A doação é feita no app do seu banco, por Pix. O {SITE.name} <b>não coleta dados de pagamento</b> e não fica sabendo quem doou. Como em qualquer Pix, o recebedor vê no próprio extrato o nome de quem pagou e as informações que o banco fornece. O valor vai para o desenvolvedor, não para a Congregação Cristã no Brasil; veja os <Link href="/termos">Termos de uso</Link>.</p>
@@ -34,7 +42,8 @@ export default function Privacy() {
 
     <h2>5. Com quem os dados são compartilhados</h2>
     <ul>
-      <li><b>Vercel</b>: hospedagem do site e do cálculo de distâncias.</li>
+      <li><b>Vercel</b>: hospedagem do site, do cálculo de distâncias e da contagem de visitas.</li>
+      {GA_ID && <li><b>Google Analytics</b>: estatísticas de uso, somente se você aceitar.</li>}
       <li><b>OSRM / OpenStreetMap</b>: recebe as coordenadas de saída para calcular rotas.</li>
       <li><b>Nominatim / OpenStreetMap</b>: recebe o endereço que você digita ao salvar um local.</li>
       <li><b>Waze e Google Maps</b>: só quando você toca nos botões de rota; passam a valer as políticas dessas empresas.</li>

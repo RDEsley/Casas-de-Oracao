@@ -17,6 +17,7 @@
     "data:audit": "node scripts/audit-positions.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "lottie-web": "^5.13.0",
     "lucide-react": "^1.34.0",
     "next": "^16.5.1",

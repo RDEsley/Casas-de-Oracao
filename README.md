@@ -59,7 +59,7 @@ O projeto funciona sem cadastro e sem banco de dados. A agenda pública fica ver
 | 🚩 **Correções** | Cada casa tem um link para avisar por e-mail que o endereço ou a posição está errado |
 | 📱 **Aplicativo** | Instalável direto pelo navegador (PWA), com convite na primeira visita e abertura em tela cheia |
 | 🔎 **Busca** | Pesquisa por casa, bairro, cidade ou endereço dentro da região |
-| 🔐 **Privacidade** | Nenhuma conta, cookie de rastreamento ou dado pessoal enviado para um banco |
+| 🔐 **Privacidade** | Nenhuma conta nem dado pessoal enviado para um banco; cookies de estatística só com aceite |
 
 ## 🧱 Decisão de arquitetura
 
@@ -178,6 +178,7 @@ O site é um PWA: o próprio navegador o instala, sem loja e sem baixar arquivo.
 ## 🔐 Privacidade e limites
 
 - O site envia cabeçalhos de segurança (nosniff, anti-iframe, política de referrer).
+- Audiência: Vercel Web Analytics (sem cookies) sempre ativo em produção; Google Analytics 4 só com `NEXT_PUBLIC_GA_ID` definido e depois do aceite da pessoa.
 - A origem é enviada ao servidor do app para listar as casas mais próximas e, daí, ao OSRM para calcular as distâncias; nada é armazenado.
 - Endereços salvos são localizados pelo OpenStreetMap: resultados que contradizem o digitado (outra quadra) são recusados, e resultados só de bairro ou cidade geram um aviso de ponto de saída aproximado.
 - A posição atual não fica salva entre visitas; somente endereços cadastrados manualmente permanecem no navegador.

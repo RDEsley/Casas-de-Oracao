@@ -13,4 +13,5 @@ export const SITE = {
   officialReportUrl: "https://congregacaocristanobrasil.org.br/relatorio",
   repositoryUrl: "https://github.com/RDEsley/Relatorio-CCB-Brasilia",
   legalUpdatedAt: "20 de novembro de 2026",
+  privacyUpdatedAt: "25 de dezembro de 2026",
 } as const;

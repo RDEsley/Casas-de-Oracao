@@ -475,3 +475,11 @@ details.nearby-other > ul { margin: 0 14px 14px; }
 .address-toggle { width: 100%; display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 12px 4px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink-soft); font-size: 14px; font-weight: 600; text-align: left; }
 .address-toggle svg:last-child { margin-left: auto; transition: transform 200ms ease; }
 .address-toggle svg.open { transform: rotate(180deg); }
+
+/* Consentimento do Google Analytics: mesmo lugar do convite de instalação, por cima dele */
+.consent-banner { position: fixed; z-index: 36; inset: auto 12px calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 10px); padding: 14px; border: 1px solid #c3d1e6; border-radius: 16px; background: white; box-shadow: var(--shadow-raised); }
+.consent-banner p { margin: 0; display: flex; flex-direction: column; gap: 3px; font-size: 14px; line-height: 1.35; }
+.consent-banner small { color: var(--muted); font-size: 12px; }
+.consent-banner div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.consent-banner button, .consent-toggle { min-height: 42px; padding: 8px 14px; border: 1px solid var(--green); border-radius: 10px; background: white; color: var(--green); font-size: 14px; font-weight: 700; }
+@media (min-width: 621px) { .consent-banner { inset: auto 20px 20px auto; width: 380px; } }

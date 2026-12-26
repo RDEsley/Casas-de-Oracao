@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 import { SITE } from "../lib/site";
 
 /** Moldura das páginas de texto (termos, privacidade, apoio). */
-export default function LegalPage({ title, updated = true, children }: { title: string; updated?: boolean; children: ReactNode }) {
+export default function LegalPage({ title, updated = SITE.legalUpdatedAt, children }: { title: string; updated?: string | false; children: ReactNode }) {
   return <main className="legal">
     <Link href="/">← Voltar para a busca</Link>
     <h1>{title}</h1>
-    {updated && <p className="legal-updated">Última atualização: {SITE.legalUpdatedAt}</p>}
+    {updated && <p className="legal-updated">Última atualização: {updated}</p>}
     {children}
     <nav className="legal-nav" aria-label="Documentos">
       <Link href="/termos">Termos de uso</Link>
