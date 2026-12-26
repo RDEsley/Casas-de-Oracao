@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "data:update": "node scripts/update-churches.mjs",
+    "data:monthly": "node scripts/monthly-update.mjs",
     "data:geocode": "node scripts/geocode-churches.mjs",
     "data:validate": "node scripts/validate-data.mjs",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
