@@ -45,20 +45,34 @@ const maskable = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0
 await writeFile(new URL("icon-maskable-512.png", DIR), await sharp(maskable, { density: 288 }).resize(512, 512).png().toBuffer());
 await writeFile(new URL("icon-maskable-192.png", DIR), await sharp(maskable, { density: 288 }).resize(192, 192).png().toBuffer());
 
-// Imagem de pré-visualização (Open Graph / WhatsApp): 1200x630.
-const og = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+// Imagem de pré-visualização (Open Graph / WhatsApp): 1200x630, com a tela real do app.
+// O número é arredondado para baixo para não envelhecer a cada atualização da base.
+const { total } = JSON.parse(await readFile(new URL("../data/churches/index.json", import.meta.url), "utf8"));
+const screen = await readFile(new URL("../docs/screenshots/og-app.png", import.meta.url));
+const phone = { x: 772, y: 64, width: 356, bezel: 12 };
+const screenHeight = Math.round((phone.width * 1260) / 780);
+const og = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14397F"/><stop offset="1" stop-color="#0B8A8C"/></linearGradient>
+    <clipPath id="screen"><rect x="${phone.x}" y="${phone.y}" width="${phone.width}" height="700" rx="36"/></clipPath>
   </defs>
   <rect width="1200" height="630" fill="url(#g)"/>
-  <circle cx="1080" cy="40" r="330" fill="#fff" opacity=".06"/>
-  <circle cx="1130" cy="640" r="220" fill="#fff" opacity=".05"/>
-  <image href="data:image/png;base64,${buffers.get(256).toString("base64")}" x="96" y="187" width="256" height="256"/>
-  <text x="400" y="262" font-family="Segoe UI, Arial, sans-serif" font-size="62" font-weight="700" fill="#fff">Localizador de</text>
-  <text x="400" y="336" font-family="Segoe UI, Arial, sans-serif" font-size="62" font-weight="700" fill="#fff">Casas de Oração</text>
-  <text x="400" y="400" font-family="Segoe UI, Arial, sans-serif" font-size="30" fill="#DCE8F8">Encontre a casa de oração mais perto de você,</text>
-  <text x="400" y="440" font-family="Segoe UI, Arial, sans-serif" font-size="30" fill="#DCE8F8">em todo o Brasil, por dia e horário de culto.</text>
-  <text x="400" y="532" font-family="Segoe UI, Arial, sans-serif" font-size="22" fill="#FFD978">Projeto independente, sem vínculo com a instituição.</text>
+  <circle cx="950" cy="330" r="390" fill="#fff" opacity=".07"/>
+  <image href="data:image/png;base64,${buffers.get(256).toString("base64")}" x="72" y="64" width="104" height="104"/>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="78" font-weight="700" fill="#fff">
+    <text x="72" y="266">Localizador de</text>
+    <text x="72" y="354">Casas de Oração</text>
+  </g>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="72" y="424" font-size="35" font-weight="600" fill="#FFD978">Mais de ${Math.floor(total / 1000)} mil casas em todo o Brasil</text>
+    <text x="72" y="474" font-size="32" fill="#E6EFFB">Dias, horários e distância até você</text>
+    <text x="72" y="572" font-size="23" fill="#DCE8F8">Projeto independente, sem vínculo com a instituição.</text>
+  </g>
+  <rect x="${phone.x - phone.bezel}" y="${phone.y - phone.bezel}" width="${phone.width + 2 * phone.bezel}" height="720" rx="48" fill="#0A1B3D"/>
+  <g clip-path="url(#screen)">
+    <rect x="${phone.x}" y="${phone.y}" width="${phone.width}" height="700" fill="#F4F7FB"/>
+    <image href="data:image/png;base64,${screen.toString("base64")}" x="${phone.x}" y="${phone.y}" width="${phone.width}" height="${screenHeight}"/>
+  </g>
 </svg>`);
 await writeFile(new URL("../og-casas-de-oracao.png", DIR), await sharp(og).png({ compressionLevel: 9 }).toBuffer());
 console.log("Ícones gerados.");
