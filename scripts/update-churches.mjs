@@ -39,6 +39,12 @@ async function listCity(post, scope, city) {
   return [...records.values()];
 }
 
+// O relatório muda a ordem dos cultos de uma leitura para outra; sem mudança real, mantém a ordem já gravada.
+function stableServices(services, previous = []) {
+  const key = (list) => list.map((item) => JSON.stringify(item)).sort().join();
+  return key(services) === key(previous) ? previous : services;
+}
+
 function buildChurch(record, detail, previous) {
   if (detail.code !== record.id || !detail.name || !detail.city || !detail.services.length) {
     throw new Error(`${record.id}: detalhes oficiais incompletos ou divergentes: ${JSON.stringify(detail)}`);
@@ -54,7 +60,7 @@ function buildChurch(record, detail, previous) {
     city: detail.city,
     state: detail.state,
     address,
-    services: detail.services,
+    services: stableServices(detail.services, previous?.services),
     latitude: keep ? previous.latitude : null,
     longitude: keep ? previous.longitude : null,
     coordinateStatus: keep ? previous.coordinateStatus : "unavailable",
@@ -99,6 +105,11 @@ for (const state of STATES) {
       await writeFile(cachePath, JSON.stringify(details));
       process.stdout.write(`  ${state.uf}: ${done}/${pending.length} detalhes lidos\n`);
     }
+  });
+  // O site oficial às vezes devolve casas sem agenda por alguns minutos: quem tinha horário é relido antes de ser descartado.
+  const suspects = [...records.values()].filter((record) => !details[record.id].services.length && previousById.has(record.id));
+  await pool(suspects, CONCURRENCY, async (record) => {
+    details[record.id] = parseDetail(await post("/service/localidade-detalhe", { codigo: String(record.officialId) }));
   });
   await writeFile(cachePath, JSON.stringify(details));
 
