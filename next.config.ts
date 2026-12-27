@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
   },
   poweredByHeader: false,
   experimental: { agentUpgrade: "security" },
+  // Endereço antigo: links já compartilhados e apps instalados seguem para o domínio atual, na mesma página.
+  redirects: async () => [
+    { source: "/:path*", has: [{ type: "host", value: "casas-de-oracao.vercel.app" }], destination: "https://casasdeoracao.com.br/:path*", permanent: true },
+  ],
   headers: async () => [
     { source: "/(.*)", headers: securityHeaders },
     // O navegador precisa revalidar o service worker a cada visita para pegar atualizações.

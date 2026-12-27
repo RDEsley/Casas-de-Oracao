@@ -4,7 +4,7 @@ export const SITE = {
   name: "Localizador de Casas de Oração",
   shortName: "Casas de Oração",
   region: "todo o Brasil",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://casas-de-oracao.vercel.app",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://casasdeoracao.com.br",
   description: "Encontre casas de oração da Congregação Cristã no Brasil em todo o Brasil, por localização, dia, período e distância. Projeto independente, sem vínculo com a instituição.",
   /** Deve aparecer em toda tela e em toda descrição pública. */
   independence: "Projeto independente, sem vínculo com a Congregação Cristã no Brasil.",
