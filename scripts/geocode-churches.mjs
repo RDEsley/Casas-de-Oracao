@@ -351,4 +351,4 @@ for (const state of STATES) {
   if (!(await stat(new URL(`${state.uf}.json`, DATA_DIR)).catch(() => null))) continue;
   await geocodeState(state, overrides);
 }
-await rebuildIndex();
+if (!process.argv.includes("--no-index")) await rebuildIndex();

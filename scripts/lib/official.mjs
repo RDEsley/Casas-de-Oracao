@@ -58,6 +58,56 @@ export function valueAfterLabel(card, label) {
   return plainText(new RegExp(`${label}:?\\s*<\\/strong>\\s*([^<]*)`, "i").exec(card)?.[1] ?? "");
 }
 
+/** Dias de culto que o relatório lista sem a hora ("Domingo - "). */
+export function parseUntimedDays(card = "") {
+  const days = [...card.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)]
+    .map((match) => SERVICE_LINE.exec(plainText(match[1])))
+    .filter((line) => line && !line[2])
+    .map((line) => DAY_NAMES.get(line[1]));
+  return [...new Set(days)];
+}
+
+/** Resumo escrito no relatório ("DN 4N SN (RJM-DM)", "1º e 3º DT 15:00"): único lugar em que aparecem os cultos que não são semanais. */
+export function parseScheduleText(card = "") {
+  const first = /<p[^>]*>([\s\S]*?)<\/p>/.exec(card)?.[1] ?? "";
+  const text = plainText(first);
+  return /Culto Oficial|Reunião de Jovens/i.test(text) ? "" : text;
+}
+
+const KNOWN_TITLES = /^(Localização|Dias de Culto|Ministério|Telefone\(s\))$/i;
+const KNOWN_FIELDS = /^(Logradouro|CEP|Cidade|Complemento):?$/i;
+const SERVICE_LINE = /^(Domingo|Segunda-feira|Terça-feira|Quarta-feira|Quinta-feira|Sexta-feira|Sábado)\s*-\s*(\d{2}:\d{2})?$/;
+
+/**
+ * Tudo o que a página da casa traz e este leitor não conhece. Hoje o relatório não tem campo de "fechada" nem de
+ * "em reforma"; se um dia passar a ter, ele aparece aqui e a revisão semanal avisa, em vez de o texto se perder.
+ */
+export function unknownContent(cards) {
+  const found = [];
+  cards.forEach((card, index) => {
+    const title = plainText(/<label[^>]*>([\s\S]*?)<\/label>/.exec(card)?.[1]);
+    if (index > 0 && !KNOWN_TITLES.test(title)) found.push(plainText(card));
+    if (index === 0) {
+      for (const match of card.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)) {
+        const rest = plainText(match[1]).replace(/CENTRAL|BR-\d{2}-\d{4}/g, "").trim();
+        if (rest) found.push(rest);
+      }
+    }
+    if (/^Localização$/i.test(title)) {
+      for (const match of card.matchAll(/<p[^>]*>\s*<strong[^>]*>([\s\S]*?)<\/strong>([\s\S]*?)<\/p>/g)) {
+        if (!KNOWN_FIELDS.test(plainText(match[1]))) found.push(plainText(match[0]));
+      }
+    }
+    if (/^Dias de Culto$/i.test(title)) {
+      [...card.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].slice(1).forEach((match) => {
+        const line = plainText(match[1]);
+        if (line && !/^(Culto Oficial|Reunião de Jovens e Menores)$/i.test(line) && !SERVICE_LINE.test(line)) found.push(line);
+      });
+    }
+  });
+  return found;
+}
+
 export function parseDetail(html) {
   const cards = cardsFrom(html);
   const headerCard = cards[0] ?? "";
@@ -76,7 +126,12 @@ export function parseDetail(html) {
     postalCode: valueAfterLabel(locationCard, "CEP"),
     city: cityParts[0] ?? "",
     state: cityParts[1] ?? "",
+    complement: valueAfterLabel(locationCard, "Complemento"),
     services: parseServices(serviceCard),
+    untimedDays: parseUntimedDays(serviceCard),
+    scheduleText: parseScheduleText(serviceCard),
+    unknown: unknownContent(cards),
+    readAt: new Date().toLocaleDateString("sv-SE"),
     ministry: parseMinistry(ministryCard),
     phones: [...phoneCard.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((match) => plainText(match[1])).filter(Boolean),
   };
@@ -162,3 +217,18 @@ export function parseListing(html) {
 }
 
 export const hasNextPage = (html, page) => new RegExp(`<button[^>]*value="${page + 1}"[^>]*>`, "i").test(html);
+
+/** Casa do relatório sem agenda semanal com hora. O app não a oferece como opção de culto: mostra um aviso para confirmar antes de ir. */
+export function unscheduledEntry(record, detail) {
+  const reason = detail.untimedDays?.length ? "no-time" : detail.scheduleText ? "irregular" : "no-service";
+  return {
+    id: record.id,
+    officialId: record.officialId,
+    name: `${detail.name}${detail.isCentral ? " - Central" : ""}`,
+    city: detail.city,
+    address: [detail.street || "Endereço não informado", detail.complement, detail.postalCode && `CEP ${detail.postalCode}`].filter(Boolean).join(", "),
+    reason,
+    scheduleText: detail.scheduleText ?? "",
+    checkedAt: detail.readAt,
+  };
+}

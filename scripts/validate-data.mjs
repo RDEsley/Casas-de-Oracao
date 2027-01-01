@@ -30,6 +30,8 @@ const errors = [];
 const fail = (id, message) => errors.push(`${id}: ${message}`);
 const ids = new Set();
 const points = new Map();
+const unscheduledIds = new Set();
+const UNSCHEDULED_REASONS = new Set(["no-service", "irregular", "no-time", "removed"]);
 const verifiedChurches = [];
 let total = 0;
 
@@ -42,11 +44,18 @@ for (const state of STATES) {
   const boxes = [BOUNDS[state.uf], ...(ISLANDS[state.uf] ?? [])];
   const inside = (church) => boxes.some(([south, north, west, east]) => church.latitude >= south - TOLERANCE && church.latitude <= north + TOLERANCE && church.longitude >= west - TOLERANCE && church.longitude <= east + TOLERANCE);
 
+  for (const item of data.skipped) {
+    if (unscheduledIds.has(item.id)) fail(item.id, "aviso de casa sem agenda duplicado");
+    unscheduledIds.add(item.id);
+    if (!UNSCHEDULED_REASONS.has(item.reason) || !item.name || !item.city || !item.address || (item.reason === "irregular" && !item.scheduleText)) fail(item.id, "casa sem agenda com dados incompletos");
+  }
+
   for (const church of data.churches) {
     total += 1;
     if (ids.has(church.id)) fail(church.id, "código duplicado");
     ids.add(church.id);
     if (!/^BR-\d{2}-\d{4}$/.test(church.id)) fail(church.id, "código fora do padrão");
+    if (church.formerId && !/^BR-\d{2}-\d{4}$/.test(church.formerId)) fail(church.id, "código anterior fora do padrão");
     if (!Number.isInteger(church.officialId)) fail(church.id, "identificador oficial ausente");
     if (church.state !== state.uf) fail(church.id, `estado ${church.state} em arquivo de ${state.uf}`);
     if (!church.name || !church.city || !church.address) fail(church.id, "nome, cidade ou endereço ausente");
@@ -69,8 +78,21 @@ for (const state of STATES) {
   }
 }
 
+// Avisos escritos à mão: sem fonte ou sem prazo, um aviso errado ficaria no ar para sempre.
+const MAX_NOTICE_DAYS = 120;
+const isDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? "") && !Number.isNaN(Date.parse(value));
+for (const notice of JSON.parse(await readFile(new URL("../data/notices.json", import.meta.url), "utf8"))) {
+  const id = `aviso ${notice.church}`;
+  if (!ids.has(notice.church) && !unscheduledIds.has(notice.church)) fail(id, "casa inexistente na base");
+  if (!["closed", "changed", "info"].includes(notice.kind)) fail(id, "tipo desconhecido");
+  if (!notice.message?.trim() || !notice.source?.trim()) fail(id, "mensagem ou fonte ausente");
+  if (!isDate(notice.startsOn) || !isDate(notice.endsOn) || notice.endsOn < notice.startsOn) fail(id, "datas inválidas");
+  else if (Date.parse(notice.endsOn) - Date.parse(notice.startsOn) > MAX_NOTICE_DAYS * 86_400_000) fail(id, `prazo maior que ${MAX_NOTICE_DAYS} dias; confirme de novo e renove`);
+}
+
 const index = JSON.parse(await readFile(new URL("index.json", DATA_DIR), "utf8").catch(() => "null"));
 if (!index || index.total !== total) fail("BASE", `index.json desatualizado (${index?.total ?? "ausente"} ≠ ${total}); rode a atualização ou o geocode`);
+for (const id of unscheduledIds) if (ids.has(id)) fail(id, "está na agenda e também como casa sem agenda");
 if (errors.length) throw new Error(`Validação reprovada (${errors.length}):\n${errors.slice(0, 60).join("\n")}${errors.length > 60 ? `\n… e mais ${errors.length - 60}` : ""}`);
 console.log(`${total} casas em ${files.size} estados validadas: códigos, fonte oficial, agenda e coordenadas (${verifiedChurches.length} com rota confirmada).`);
 

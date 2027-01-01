@@ -145,7 +145,7 @@ Acesse [http://localhost:3000](http://localhost:3000).
 | `npm run build` | Gera o build otimizado |
 | `npm run lint` | Verifica a qualidade do código |
 | `npm run data:update` | Atualiza a agenda das casas de oração (todos os estados; `-- --uf=DF` limita) |
-| `npm run data:monthly` | Revisão mensal: relê tudo do zero, reposiciona, valida e lista o que mudou desde o último commit |
+| `npm run data:weekly` | Revisão semanal: relê tudo do zero, reposiciona, separa as casas sem culto regular, valida e lista o que mudou desde o último commit |
 | `npm run data:geocode` | Reposiciona as casas pelo cadastro de endereços do IBGE |
 | `npm run data:validate` | Valida escopo, fonte, códigos, coordenadas e rotas |
 | `npm run data:audit` | Confere por amostragem as posições confirmadas contra o OpenStreetMap |

@@ -5,7 +5,7 @@
 // Posições (latitude/longitude) NÃO vêm daqui: ver scripts/geocode-churches.mjs.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { STATES } from "./lib/states.mjs";
-import { REPORT_URL, SERVICE_FILTER, createOfficialClient, hasNextPage, parseDetail, parseListing } from "./lib/official.mjs";
+import { REPORT_URL, SERVICE_FILTER, createOfficialClient, hasNextPage, parseDetail, parseListing, unscheduledEntry } from "./lib/official.mjs";
 import { rebuildIndex } from "./lib/index.mjs";
 
 const DATA_DIR = new URL("../data/churches/", import.meta.url);
@@ -45,12 +45,25 @@ function stableServices(services, previous = []) {
   return key(services) === key(previous) ? previous : services;
 }
 
+/** Mudança de agenda recente, para o app avisar quem já conhecia o horário antigo. */
+const CHANGE_DAYS = 45;
+function scheduleChange(services, previous) {
+  if (!previous) return null;
+  const key = (list) => list.map((item) => `${item.day}|${item.time}|${item.type}`).sort().join();
+  const ongoing = previous.scheduleChange;
+  // A agenda voltou ao que era (leitura ruim do site ou correção): não há o que avisar.
+  if (ongoing && key(services) === key(ongoing.before)) return null;
+  if (key(services) !== key(previous.services)) return { date: new Date().toLocaleDateString("sv-SE"), before: previous.services };
+  return ongoing && Date.now() - Date.parse(ongoing.date) < CHANGE_DAYS * 86_400_000 ? ongoing : null;
+}
+
 function buildChurch(record, detail, previous) {
   if (detail.code !== record.id || !detail.name || !detail.city || !detail.services.length) {
     throw new Error(`${record.id}: detalhes oficiais incompletos ou divergentes: ${JSON.stringify(detail)}`);
   }
   const name = `${detail.name}${detail.isCentral ? " - Central" : ""}`;
   const address = `${detail.street || "Endereço não informado"}${detail.postalCode ? `, CEP ${detail.postalCode}` : ""}`;
+  const change = scheduleChange(detail.services, previous);
   // A posição só vale para o endereço em que foi conferida.
   const keep = previous && previous.address === address && previous.name === name && Number.isFinite(previous.latitude);
   return {
@@ -60,7 +73,10 @@ function buildChurch(record, detail, previous) {
     city: detail.city,
     state: detail.state,
     address,
+    ...(detail.complement ? { complement: detail.complement } : {}),
     services: stableServices(detail.services, previous?.services),
+    ...(detail.untimedDays?.length ? { untimedDays: detail.untimedDays } : {}),
+    ...(change ? { scheduleChange: change } : {}),
     latitude: keep ? previous.latitude : null,
     longitude: keep ? previous.longitude : null,
     coordinateStatus: keep ? previous.coordinateStatus : "unavailable",
@@ -68,7 +84,8 @@ function buildChurch(record, detail, previous) {
     ...(keep && previous.cnefeId ? { cnefeId: previous.cnefeId } : {}),
     ministry: detail.ministry,
     phones: detail.phones,
-    officialVerification: new Date().toISOString().slice(0, 10),
+    // Dia em que o site foi lido de verdade; reaproveitar o cache não pode parecer uma conferência nova.
+    officialVerification: detail.readAt ?? previous?.officialVerification ?? new Date().toLocaleDateString("sv-SE"),
   };
 }
 
@@ -96,6 +113,15 @@ for (const state of STATES) {
   });
   process.stdout.write(`${state.uf}: ${records.size} casas listadas em ${cities.length} cidades.\n`);
 
+  // O site às vezes devolve a listagem de uma cidade vazia ou pela metade. Casa conhecida que não veio é lida direto pelo
+  // código dela: se ainda tem culto, continua na base; quem decide o que fazer com as demais é update-notices.mjs.
+  const absent = previousFile.churches.filter((church) => !records.has(church.id));
+  await pool(absent, CONCURRENCY, async ({ id, officialId }) => {
+    details[id] ??= parseDetail(await post("/service/localidade-detalhe", { codigo: String(officialId) }));
+    if (details[id].code === id && details[id].state === state.uf && details[id].services.length) records.set(id, { id, officialId });
+  });
+  if (absent.length) process.stdout.write(`${state.uf}: ${absent.length} casas conhecidas não vieram na listagem; ${absent.filter((church) => records.has(church.id)).length} continuam com culto.\n`);
+
   const pending = [...records.values()].filter((record) => !details[record.id]);
   let done = 0;
   await pool(pending, CONCURRENCY, async (record) => {
@@ -113,12 +139,12 @@ for (const state of STATES) {
   });
   await writeFile(cachePath, JSON.stringify(details));
 
-  // Casas que o relatório lista sem nenhum horário (só "Domingo - ") não entram: sem horário não há como filtrar nem orientar.
+  // Casas que o relatório lista sem nenhum horário (só "Domingo - ") não entram na busca por dia: vão para "skipped", que o app mostra como aviso.
   const skipped = [];
   const complete = [...records.values()].filter((record) => {
     const detail = details[record.id];
     if (detail.services.length) return true;
-    skipped.push({ id: record.id, name: detail.name, city: detail.city, reason: "sem horário informado no relatório oficial" });
+    skipped.push(unscheduledEntry(record, detail));
     return false;
   });
   const churches = complete
@@ -129,5 +155,6 @@ for (const state of STATES) {
   process.stdout.write(`${state.uf}: ${churches.length} casas gravadas${skipped.length ? ` (${skipped.length} sem horário, ignoradas)` : ""}.\n`);
 }
 
-await rebuildIndex();
+// Em leituras paralelas (revisão semanal) quem refaz o índice é a etapa seguinte.
+if (!process.argv.includes("--no-index")) await rebuildIndex();
 console.log(`Concluído. Fonte: ${REPORT_URL}`);

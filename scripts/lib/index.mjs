@@ -22,9 +22,12 @@ export async function rebuildIndex() {
       bounds: located.length ? { south: Math.min(...lats), north: Math.max(...lats), west: Math.min(...lngs), east: Math.max(...lngs) } : null,
       cities,
     };
-    for (const church of data.churches) {
-      const prefix = church.id.slice(0, 5);
-      if (!(prefixes[prefix] ??= []).includes(data.state)) prefixes[prefix].push(data.state);
+    // Inclui as casas sem agenda: quem as favoritou precisa encontrá-las pelo código.
+    for (const church of [...data.churches, ...(data.skipped ?? [])]) {
+      for (const id of [church.id, church.formerId].filter(Boolean)) {
+        const prefix = id.slice(0, 5);
+        if (!(prefixes[prefix] ??= []).includes(data.state)) prefixes[prefix].push(data.state);
+      }
     }
     total += data.churches.length;
     if (data.updatedAt > updatedAt) updatedAt = data.updatedAt;
