@@ -698,10 +698,10 @@ export default function Home() {
 
         <Notices notices={churchNotices(selectedChurch, localDateKey())} />
         <div className="detail-address"><MapPinned size={18} /><span><b>Endereço oficial</b>{selectedChurch.address}{selectedChurch.complement && ` · ${selectedChurch.complement}`}</span></div>
-        <p className={hasVerifiedPosition(selectedChurch) ? "position-note verified" : "position-note"}>
+        {!isClosed(selectedChurch, localDateKey()) && <p className={hasVerifiedPosition(selectedChurch) ? "position-note verified" : "position-note"}>
           {hasVerifiedPosition(selectedChurch) ? <ShieldCheck size={16} /> : <TriangleAlert size={16} />}
           {POSITION_NOTES[selectedChurch.coordinateStatus] ?? POSITION_NOTES.unavailable}
-        </p>
+        </p>}
         <RouteActions church={selectedChurch} origin={origin} className="detail-routes" />
         <a className="report-error" href={reportErrorUrl(selectedChurch, SITE.contactEmail)}><Flag size={14} /> Endereço ou posição errados? Avise</a>
 
