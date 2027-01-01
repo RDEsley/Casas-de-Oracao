@@ -328,6 +328,7 @@ export default function Home() {
       .filter(({ matching }) => matching.length > 0)
       .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity) || a.church.name.localeCompare(b.church.name, "pt-BR"));
   }, [view, search.items, savedChurches, day, period, origin, archived.items]);
+  const resultCount = view === "explore" ? search.total - (search.items.length - results.length) : results.length;
 
   // Trajeto de carro (OSRM) para as casas exibidas que têm posição; a ordem final usa essa distância.
   const roadKey = origin ? `${origin.latitude},${origin.longitude}` : "";
@@ -541,7 +542,7 @@ export default function Home() {
     <section className="results-section" aria-busy={loading}>
       <div className="results-toolbar">
         <div>
-          <h2>{loading ? "Carregando…" : needsRegion ? "Escolha onde procurar" : `${view === "explore" ? search.total - (search.items.length - results.length) : results.length} ${results.length === 1 && view !== "explore" ? "casa com culto" : "casas com culto"}`}</h2>
+          <h2>{loading ? "Carregando…" : needsRegion ? "Escolha onde procurar" : `${resultCount} ${resultCount === 1 ? "casa" : "casas"} com culto`}</h2>
           <p>{dayName} · {period === "Todos" ? "todos os períodos" : period.toLocaleLowerCase("pt-BR")}{origin ? (roadStatus === "loading" ? " · calculando rotas" : roadStatus === "road" ? " · mais próximas primeiro, de carro" : "") : uf ? ` · ${STATES.find((state) => state.uf === uf)?.name}${city ? `, ${city}` : ""}` : ""}</p>
         </div>
         {view === "archived" && archived.items.size > 0 && <button className="restore-all" onClick={archived.clear}><ArchiveRestore size={16} /> Desarquivar todas</button>}
