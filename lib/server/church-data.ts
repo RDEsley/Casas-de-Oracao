@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { type ChurchItem, type LocatedChurch, type Service, hasCoordinates } from "../churches";
 import { type Coordinate, straightLineKm } from "../geo";
+import type { ManualNotice, UnscheduledChurch, UnscheduledItem } from "../notices";
 import { type Period, periodFor } from "../schedule";
 import { STATES, isUf } from "../states";
 import { type SearchDoc, queryTerms, scoreDoc, searchDoc } from "./text-search";
@@ -17,22 +18,35 @@ type StateIndex = {
 };
 export type DataIndex = { updatedAt: string; total: number; prefixes: Record<string, string[]>; states: Record<string, StateIndex> };
 
-type StateData = { churches: ChurchItem[]; search: Map<string, SearchDoc> };
+type StateData = { churches: ChurchItem[]; search: Map<string, SearchDoc>; unscheduled: UnscheduledItem[] };
 
 const stateCache = new Map<string, Promise<StateData>>();
 let indexCache: Promise<DataIndex> | null = null;
+let noticeCache: Promise<Map<string, ManualNotice[]>> | null = null;
+
+const loadNotices = () => noticeCache ??= readFile(path.join(process.cwd(), "data", "notices.json"), "utf8")
+  .then((text) => {
+    const byChurch = new Map<string, ManualNotice[]>();
+    for (const notice of JSON.parse(text) as ManualNotice[]) byChurch.set(notice.church, [...(byChurch.get(notice.church) ?? []), notice]);
+    return byChurch;
+  })
+  .catch((error) => { noticeCache = null; throw error; });
 
 export const loadIndex = () => indexCache ??= readFile(path.join(DATA_DIR, "index.json"), "utf8")
   .then((text) => JSON.parse(text) as DataIndex)
   .catch((error) => { indexCache = null; throw error; });
 
 export function loadState(uf: string) {
-  if (!isUf(uf)) return Promise.resolve({ churches: [], search: new Map() } satisfies StateData);
+  if (!isUf(uf)) return Promise.resolve({ churches: [], search: new Map(), unscheduled: [] } satisfies StateData);
   let pending = stateCache.get(uf);
   if (!pending) {
-    pending = readFile(path.join(DATA_DIR, `${uf}.json`), "utf8").then((text) => {
-      const churches = (JSON.parse(text) as { churches: ChurchItem[] }).churches;
-      return { churches, search: new Map(churches.map((church) => [church.id, searchDoc(church.name, `${church.city} ${church.address}`)])) };
+    pending = Promise.all([readFile(path.join(DATA_DIR, `${uf}.json`), "utf8"), loadNotices()]).then(([text, notices]) => {
+      const data = JSON.parse(text) as { churches: ChurchItem[]; skipped: UnscheduledChurch[] };
+      const withNotices = <T extends { id: string }>(item: T) => (notices.has(item.id) ? { ...item, notices: notices.get(item.id) } : item);
+      const churches = data.churches.map(withNotices);
+      const unscheduled = data.skipped.map((item) => ({ ...withNotices(item), state: uf }));
+      const search = new Map([...churches, ...unscheduled].map((item) => [item.id, searchDoc(item.name, `${item.city} ${item.address}`)]));
+      return { churches, search, unscheduled };
     });
     pending.catch(() => stateCache.delete(uf));
     stateCache.set(uf, pending);
@@ -141,7 +155,22 @@ export async function searchChurches(params: SearchParams) {
     }
   }
 
-  return { items, total: ranked.length, unlocatedNearby, others, states: ufs };
+  // Casas sem agenda semanal: pelo texto, pela cidade escolhida ou nas cidades das casas mais próximas.
+  const nearCities = new Set(origin ? located.slice(0, 5).map((item) => `${item.church.state}/${item.church.city}`) : []);
+  const unscheduled = (await Promise.all(ufs.map(loadState))).flatMap((state) => state.unscheduled.flatMap((item) => {
+    if (params.city && item.city !== params.city) return [];
+    if (terms.length) {
+      const match = scoreDoc(terms, state.search.get(item.id)!);
+      return match ? [{ item, ...match }] : [];
+    }
+    return params.city || nearCities.has(`${item.state}/${item.city}`) ? [{ item, score: 0, fuzzy: false }] : [];
+  }))
+    .filter((found) => !found.fuzzy || !everyone.some((other) => !other.fuzzy))
+    .sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name, "pt-BR"))
+    .slice(0, 8)
+    .map((found) => found.item);
+
+  return { items, total: ranked.length, unlocatedNearby, others, unscheduled, states: ufs };
 }
 
 export async function findChurches(ids: string[]) {
@@ -149,7 +178,10 @@ export async function findChurches(ids: string[]) {
   const wanted = new Set(ids);
   const ufs = new Set(ids.flatMap((id) => index.prefixes[id.slice(0, 5)] ?? []));
   const states = await Promise.all([...ufs].map(loadState));
-  return states.flatMap((state) => state.churches.filter((church) => wanted.has(church.id)));
+  return {
+    churches: states.flatMap((state) => state.churches.filter((church) => wanted.has(church.id) || (church.formerId && wanted.has(church.formerId)))),
+    unscheduled: states.flatMap((state) => state.unscheduled.filter((item) => wanted.has(item.id))),
+  };
 }
 
 export type { LocatedChurch };

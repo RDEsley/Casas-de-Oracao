@@ -1,4 +1,5 @@
 import type { Coordinate } from "./geo";
+import type { ManualNotice } from "./notices";
 
 export type Service = { day: string; time: string; type: string };
 
@@ -16,7 +17,15 @@ export type ChurchItem = {
   city: string;
   state: string;
   address: string;
+  complement?: string;
   services: Service[];
+  /** Dias que o relatório lista sem a hora. */
+  untimedDays?: string[];
+  /** Agenda anterior, enquanto a mudança ainda é recente. */
+  scheduleChange?: { date: string; before: Service[] };
+  /** Código que a casa tinha antes de o relatório trocá-lo. */
+  formerId?: string;
+  notices?: ManualNotice[];
   latitude: number | null;
   longitude: number | null;
   coordinateStatus: CoordinateStatus;

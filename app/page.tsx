@@ -47,6 +47,7 @@ import {
   reportErrorUrl,
   wazeRouteUrl,
 } from "../lib/churches";
+import { type ChurchNotice, type UnscheduledItem, churchNotices, unscheduledNotice } from "../lib/notices";
 import { formatAccuracy, formatDistance, geocodeUncertainty, straightLineKm } from "../lib/geo";
 import { LOCATION_FAILURE_MESSAGES, LocationError, getDevicePosition } from "../lib/location";
 import { DAYS, PERIODS, type Period, isPeriod, periodFor } from "../lib/schedule";
@@ -62,6 +63,7 @@ type Search = {
   total: number;
   unlocatedNearby: ResultItem[];
   others: Array<{ church: ChurchItem; distanceKm: number | null; days: string[] }>;
+  unscheduled: UnscheduledItem[];
 };
 // Distâncias de carro já obtidas para um ponto de saída; "failed": o serviço de rotas não respondeu (mostra linha reta, marcada como estimativa).
 type Roads = { originKey: string; failed: boolean; values: Record<string, number> };
@@ -71,8 +73,10 @@ const MAX_LOCATION_ACCURACY_METERS = 500;
 // Acima disso o ponto de saída é tratado como aproximado e a tela avisa.
 const APPROXIMATE_ORIGIN_METERS = 250;
 const PAGE_SIZE = 12;
+// A base é revisada toda semana; passado este prazo, a tela avisa que a agenda pode estar velha.
+const STALE_DAYS = 21;
 const FETCH_SIZE = 24;
-const EMPTY_SEARCH: Search = { key: "", status: "idle", items: [], total: 0, unlocatedNearby: [], others: [] };
+const EMPTY_SEARCH: Search = { key: "", status: "idle", items: [], total: 0, unlocatedNearby: [], others: [], unscheduled: [] };
 
 const VIEWS: Array<{ id: View; label: string; icon: typeof Search }> = [
   { id: "explore", label: "Buscar", icon: Search },
@@ -111,7 +115,16 @@ function useStoredSet(key: string) {
     return next;
   });
   const clear = () => { localStorage.setItem(key, "[]"); setItems(new Set()); };
-  return { items, update, clear };
+  /** Casas que trocaram de código no relatório continuam guardadas, agora pelo código novo. */
+  const renumber = (churches: ChurchItem[]) => setItems((current) => {
+    const changed = churches.filter((church) => church.formerId && current.has(church.formerId));
+    if (!changed.length) return current;
+    const next = new Set(current);
+    for (const church of changed) { next.delete(church.formerId!); next.add(church.id); }
+    localStorage.setItem(key, JSON.stringify([...next]));
+    return next;
+  });
+  return { items, update, clear, renumber };
 }
 
 function useDebounced<T>(value: T, delay: number) {
@@ -135,7 +148,15 @@ function CopyAddress({ church }: { church: ChurchItem }) {
   return <button type="button" className="copy-address" onClick={copy}>{copied ? <Check size={15} /> : <Copy size={15} />} {copied ? "Endereço copiado" : "Copiar endereço"}</button>;
 }
 
+function Notices({ notices }: { notices: ChurchNotice[] }) {
+  return notices.map((notice) => <p className={`church-notice ${notice.level}`} key={notice.title + notice.text}>
+    <TriangleAlert size={16} /><span><b>{notice.title}.</b> {notice.text}</span>
+  </p>);
+}
+
 function RouteActions({ church, origin, className = "" }: { church: ChurchItem; origin: SavedPlace | null; className?: string }) {
+  // Casa fechada por aviso confirmado: oferecer rota seria mandar a pessoa até lá à toa.
+  if (churchNotices(church, localDateKey()).some((notice) => notice.level === "closed")) return null;
   if (!hasVerifiedPosition(church)) {
     // Sem posição conferida não há rota: melhor indisponível do que mandar alguém ao endereço errado.
     return <div className={`route-unavailable ${className}`} onClick={(event) => event.stopPropagation()}>
@@ -164,6 +185,7 @@ export default function Home() {
   const [city, setCity] = useState("");
   const [places, setPlaces] = useState<SavedPlace[]>([]);
   const [meta, setMeta] = useState<Places | null>(null);
+  const [stale, setStale] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const [addressOpen, setAddressOpen] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -173,7 +195,7 @@ export default function Home() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [selectedChurch, setSelectedChurch] = useState<ChurchItem | null>(null);
   const [fetched, setFetched] = useState<Search>(EMPTY_SEARCH);
-  const [saved, setSaved] = useState<ChurchItem[]>([]);
+  const [saved, setSaved] = useState<{ churches: ChurchItem[]; unscheduled: UnscheduledItem[] }>({ churches: [], unscheduled: [] });
   const [roadState, setRoadState] = useState<Roads>({ originKey: "", failed: false, values: {} });
   const [attempt, setAttempt] = useState(0);
   const [othersOpen, setOthersOpen] = useState(false);
@@ -227,7 +249,11 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/places").then((response) => (response.ok ? response.json() : null)).then((data) => data && setMeta(data)).catch(() => undefined);
+    fetch("/api/places").then((response) => (response.ok ? response.json() : null)).then((data: Places | null) => {
+      if (!data) return;
+      setMeta(data);
+      setStale(Date.now() - Date.parse(data.updatedAt) > STALE_DAYS * 86_400_000);
+    }).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -252,8 +278,8 @@ export default function Home() {
     if (!wantedKey) return;
     const controller = new AbortController();
     fetch(`/api/churches?${searchParams(0)}`, { signal: controller.signal })
-      .then((response) => { if (!response.ok) throw new Error("falha"); return response.json() as Promise<Pick<Search, "items" | "total" | "unlocatedNearby" | "others">>; })
-      .then((data) => setFetched({ key: wantedKey, status: "ready", items: data.items, total: data.total, unlocatedNearby: data.unlocatedNearby, others: data.others }))
+      .then((response) => { if (!response.ok) throw new Error("falha"); return response.json() as Promise<Pick<Search, "items" | "total" | "unlocatedNearby" | "others" | "unscheduled">>; })
+      .then((data) => setFetched({ key: wantedKey, status: "ready", items: data.items, total: data.total, unlocatedNearby: data.unlocatedNearby, others: data.others, unscheduled: data.unscheduled }))
       .catch(() => { if (!controller.signal.aborted) setFetched({ ...EMPTY_SEARCH, key: wantedKey, status: "error" }); });
     return () => controller.abort();
     // wantedKey resume todas as entradas da busca.
@@ -279,11 +305,17 @@ export default function Home() {
     const controller = new AbortController();
     fetch(`/api/churches?ids=${encodeURIComponent(savedKey)}`, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error("falha"))))
-      .then((data: { churches: ChurchItem[] }) => setSaved(data.churches))
-      .catch(() => { if (!controller.signal.aborted) setSaved([]); });
+      .then((data: { churches: ChurchItem[]; unscheduled: UnscheduledItem[] }) => {
+        setSaved(data);
+        (view === "favorites" ? favorites : archived).renumber(data.churches);
+      })
+      .catch(() => { if (!controller.signal.aborted) setSaved({ churches: [], unscheduled: [] }); });
     return () => controller.abort();
+    // savedKey resume a aba aberta e os códigos guardados nela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedKey]);
-  const savedChurches = useMemo(() => (savedKey ? saved : []), [savedKey, saved]);
+  const savedChurches = useMemo(() => (savedKey ? saved.churches : []), [savedKey, saved]);
+  const unscheduled = view === "explore" ? search.unscheduled : savedKey ? saved.unscheduled : [];
 
   const results: ResultItem[] = useMemo(() => {
     if (view === "explore") return search.items.filter(({ church }) => !archived.items.has(church.id));
@@ -515,6 +547,11 @@ export default function Home() {
         {view === "archived" && archived.items.size > 0 && <button className="restore-all" onClick={archived.clear}><ArchiveRestore size={16} /> Desarquivar todas</button>}
       </div>
 
+      {meta && stale && <div className="notice" role="status">
+        <TriangleAlert size={18} />
+        <p><b>Agenda conferida pela última vez em {formatDate(meta.updatedAt)}.</b> Algum horário pode ter mudado: confirme antes de ir.</p>
+      </div>}
+
       {origin?.accuracy !== undefined && origin.accuracy > APPROXIMATE_ORIGIN_METERS && <div className="notice" role="status">
         <TriangleAlert size={18} />
         <p><b>Ponto de saída aproximado (±{formatAccuracy(origin.accuracy)}).</b> As distâncias podem variar até esse valor. Para um cálculo exato, use a localização atual ou salve o endereço com rua, número e cidade.</p>
@@ -580,7 +617,8 @@ export default function Home() {
                   </div>
                 </div>
                 <div className="card-heading"><h3>{church.name}</h3><p>{church.city} · {church.state}</p></div>
-                <div className="address"><MapPinned size={17} /><span>{church.address}</span></div>
+                <Notices notices={churchNotices(church, localDateKey())} />
+                <div className="address"><MapPinned size={17} /><span>{church.address}{church.complement && <small> · {church.complement}</small>}</span></div>
                 <div className="service-list">
                   {matching.map((service: Service, serviceIndex: number) => <div className="service-row" key={`${service.type}-${service.time}-${serviceIndex}`}>
                     <span className={service.type.includes("jovens") ? "service-icon youth" : "service-icon"}>{service.type.includes("jovens") ? <Heart size={17} /> : <Church size={17} />}</span>
@@ -597,6 +635,18 @@ export default function Home() {
             ? hasMore && <button className="load-more" onClick={loadMore}>Mostrar mais {Math.min(FETCH_SIZE, search.total - search.items.length)} de {search.total - search.items.length}</button>
             : visibleCount < ordered.length && <button className="load-more" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>Mostrar mais {Math.min(PAGE_SIZE, ordered.length - visibleCount)} de {ordered.length - visibleCount}</button>}
         </> : <div className="empty-state"><Church size={30} /><h3>{EMPTY_STATES[view].title}</h3><p>{EMPTY_STATES[view].text}</p><button onClick={() => { setView("explore"); setPeriod("Todos"); setQuery(""); }}>Limpar filtros</button></div>}
+
+      {!loading && !needsRegion && unscheduled.length > 0 && <section className="nearby-other unlocated" aria-label="Casas para confirmar antes de ir">
+        <h3><TriangleAlert size={16} /> Confirme antes de ir</h3>
+        <p>{view === "explore" ? "Estas casas estão no cadastro oficial, mas" : "Estas casas que você guardou"} não têm culto semanal com dia e hora no relatório.</p>
+        <ul>
+          {unscheduled.map((item) => <li key={item.id} className="unscheduled">
+            <div><b>{item.name}</b><small>{item.city} · {item.state} · {item.address}</small></div>
+            {view !== "explore" && <button onClick={() => (view === "favorites" ? favorites : archived).update(item.id)} aria-label={`Remover ${item.name}`}><Trash2 size={16} /></button>}
+            <Notices notices={[unscheduledNotice(item, localDateKey())]} />
+          </li>)}
+        </ul>
+      </section>}
 
       {view === "explore" && search.unlocatedNearby.length > 0 && <section className="nearby-other unlocated" aria-label="Casas na região sem posição confirmada">
         <h3><TriangleAlert size={16} /> Na região, sem posição confirmada</h3>
@@ -645,7 +695,8 @@ export default function Home() {
           <button onClick={() => setSelectedChurch(null)} aria-label="Fechar detalhes"><X /></button>
         </div>
 
-        <div className="detail-address"><MapPinned size={18} /><span><b>Endereço oficial</b>{selectedChurch.address}</span></div>
+        <Notices notices={churchNotices(selectedChurch, localDateKey())} />
+        <div className="detail-address"><MapPinned size={18} /><span><b>Endereço oficial</b>{selectedChurch.address}{selectedChurch.complement && ` · ${selectedChurch.complement}`}</span></div>
         <p className={hasVerifiedPosition(selectedChurch) ? "position-note verified" : "position-note"}>
           {hasVerifiedPosition(selectedChurch) ? <ShieldCheck size={16} /> : <TriangleAlert size={16} />}
           {POSITION_NOTES[selectedChurch.coordinateStatus] ?? POSITION_NOTES.unavailable}

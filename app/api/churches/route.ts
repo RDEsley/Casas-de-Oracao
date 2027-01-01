@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   if (ids !== null) {
     const list = ids.split(",").map((id) => id.trim()).filter(Boolean);
     if (list.length > MAX_IDS || !list.every((id) => /^BR-\d{2}-\d{4}$/.test(id))) return json({ error: "Lista de casas inválida." }, 400);
-    return json({ churches: await findChurches(list) }, 200, CDN_CACHE);
+    return json(await findChurches(list), 200, CDN_CACHE);
   }
 
   const day = params.get("day") ?? "";

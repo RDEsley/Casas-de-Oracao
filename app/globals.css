@@ -483,3 +483,10 @@ details.nearby-other > ul { margin: 0 14px 14px; }
 .consent-banner div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 .consent-banner button, .consent-toggle { min-height: 42px; padding: 8px 14px; border: 1px solid var(--green); border-radius: 10px; background: white; color: var(--green); font-size: 14px; font-weight: 700; }
 @media (min-width: 621px) { .consent-banner { inset: auto 20px 20px auto; width: 380px; } }
+
+/* Avisos sobre uma casa: fechada, horário alterado, sem agenda. */
+.church-notice { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; padding: 9px 11px; border: 1px solid #f0d9a8; border-radius: 10px; background: var(--amber-soft); color: #6b4a0b; font-size: 13px; line-height: 1.4; }
+.church-notice svg { flex: none; margin-top: 1px; }
+.church-notice.closed { border-color: #e9b4ab; background: #fdeeeb; color: #8a2413; }
+.nearby-other li.unscheduled .church-notice { grid-column: 1 / -1; margin: 2px 0 0; }
+.nearby-other li.unscheduled > button { display: grid; place-items: center; min-width: 40px; min-height: 40px; border: 0; background: none; color: var(--muted); }
