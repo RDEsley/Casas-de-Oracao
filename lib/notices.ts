@@ -33,8 +33,9 @@ export type ChurchNotice = { level: "closed" | "warning"; title: string; text: s
 const date = (value: string) => value.split("-").reverse().join("/");
 const WEEKDAYS: Record<string, string> = { D: "domingo", 2: "segunda", 3: "terça", 4: "quarta", 5: "quinta", 6: "sexta", S: "sábado" };
 const sameService = (a: Service, b: Service) => a.day === b.day && a.time === b.time && a.type === b.type;
+const dayName = (short: string) => (DAYS.find((item) => item.short === short)?.long ?? short).toLocaleLowerCase("pt-BR");
 const describe = (services: Service[]) => services
-  .map((service) => `${service.day} ${service.time}${service.type === "Culto oficial" ? "" : " (jovens e menores)"}`).join(", ");
+  .map((service) => `${dayName(service.day)} às ${service.time} (${service.type === "Culto oficial" ? "culto" : "reunião de jovens e menores"})`).join(", ");
 
 const activeManual = (notices: ManualNotice[] | undefined, today: string): ChurchNotice[] => (notices ?? [])
   .filter((notice) => notice.startsOn <= today && today <= notice.endsOn)
@@ -49,11 +50,13 @@ export function churchNotices(church: ChurchItem, today: string): ChurchNotice[]
   const notices = activeManual(church.notices, today).sort((a, b) => Number(b.level === "closed") - Number(a.level === "closed"));
   const change = church.scheduleChange;
   if (change) {
-    const gone = change.before.filter((old) => !church.services.some((service) => sameService(old, service)));
+    const added = church.services.filter((service) => !change.before.some((old) => sameService(old, service)));
+    // Troca só de hora no mesmo dia já fica clara no "Agora é"; aqui entra apenas o que deixou de existir.
+    const gone = change.before.filter((old) => !church.services.some((service) => service.day === old.day && service.type === old.type));
     notices.push({
       level: "warning",
       title: "Horário mudou há pouco",
-      text: `A mudança apareceu no relatório oficial em ${date(change.date)}.${gone.length ? ` Não vale mais: ${describe(gone)}.` : ""}`,
+      text: `${added.length ? `Agora é: ${describe(added)}. ` : ""}${gone.length ? `Não tem mais: ${describe(gone)}. ` : ""}Mudança vista no relatório oficial em ${date(change.date)}.`,
     });
   }
   if (church.untimedDays?.length) {
