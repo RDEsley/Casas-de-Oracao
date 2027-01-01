@@ -45,6 +45,9 @@ const activeManual = (notices: ManualNotice[] | undefined, today: string): Churc
     text: `${notice.message} Fonte: ${notice.source}. Válido até ${date(notice.endsOn)}.`,
   }));
 
+/** Casa com aviso de fechamento em vigor: sem rota e com os horários riscados. */
+export const isClosed = (church: ChurchItem, today: string) => churchNotices(church, today).some((notice) => notice.level === "closed");
+
 /** Avisos de uma casa com agenda, do mais grave para o menos grave. `today` no formato AAAA-MM-DD. */
 export function churchNotices(church: ChurchItem, today: string): ChurchNotice[] {
   const notices = activeManual(church.notices, today).sort((a, b) => Number(b.level === "closed") - Number(a.level === "closed"));

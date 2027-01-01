@@ -47,7 +47,7 @@ import {
   reportErrorUrl,
   wazeRouteUrl,
 } from "../lib/churches";
-import { type ChurchNotice, type UnscheduledItem, churchNotices, unscheduledNotice } from "../lib/notices";
+import { type ChurchNotice, type UnscheduledItem, churchNotices, isClosed, unscheduledNotice } from "../lib/notices";
 import { formatAccuracy, formatDistance, geocodeUncertainty, straightLineKm } from "../lib/geo";
 import { LOCATION_FAILURE_MESSAGES, LocationError, getDevicePosition } from "../lib/location";
 import { DAYS, PERIODS, type Period, isPeriod, periodFor } from "../lib/schedule";
@@ -156,7 +156,7 @@ function Notices({ notices }: { notices: ChurchNotice[] }) {
 
 function RouteActions({ church, origin, className = "" }: { church: ChurchItem; origin: SavedPlace | null; className?: string }) {
   // Casa fechada por aviso confirmado: oferecer rota seria mandar a pessoa até lá à toa.
-  if (churchNotices(church, localDateKey()).some((notice) => notice.level === "closed")) return null;
+  if (isClosed(church, localDateKey())) return null;
   if (!hasVerifiedPosition(church)) {
     // Sem posição conferida não há rota: melhor indisponível do que mandar alguém ao endereço errado.
     return <div className={`route-unavailable ${className}`} onClick={(event) => event.stopPropagation()}>
@@ -621,9 +621,9 @@ export default function Home() {
                 <Notices notices={churchNotices(church, localDateKey())} />
                 <div className="address"><MapPinned size={17} /><span>{church.address}{church.complement && <small> · {church.complement}</small>}</span></div>
                 <div className="service-list">
-                  {matching.map((service: Service, serviceIndex: number) => <div className="service-row" key={`${service.type}-${service.time}-${serviceIndex}`}>
+                  {matching.map((service: Service, serviceIndex: number) => <div className={isClosed(church, localDateKey()) ? "service-row suspended" : "service-row"} key={`${service.type}-${service.time}-${serviceIndex}`}>
                     <span className={service.type.includes("jovens") ? "service-icon youth" : "service-icon"}>{service.type.includes("jovens") ? <Heart size={17} /> : <Church size={17} />}</span>
-                    <div><small>{service.type}</small><b>{service.time}</b></div>
+                    <div><small>{service.type}{isClosed(church, localDateKey()) && " · suspenso"}</small><b>{service.time}</b></div>
                     <span className="period-tag">{periodFor(service.time)}</span>
                   </div>)}
                 </div>
@@ -707,7 +707,7 @@ export default function Home() {
 
         <div className="detail-section">
           <h3><Church size={17} /> Dias de culto</h3>
-          <div className="detail-services">{selectedChurch.services.map((service: Service, index: number) => <div key={`${service.day}-${service.time}-${index}`}><span>{DAYS.find((item) => item.short === service.day)?.long ?? service.day}</span><b>{service.time}</b><small>{service.type}</small></div>)}</div>
+          <div className={isClosed(selectedChurch, localDateKey()) ? "detail-services suspended" : "detail-services"}>{selectedChurch.services.map((service: Service, index: number) => <div key={`${service.day}-${service.time}-${index}`}><span>{DAYS.find((item) => item.short === service.day)?.long ?? service.day}</span><b>{service.time}</b><small>{service.type}{isClosed(selectedChurch, localDateKey()) && " · suspenso"}</small></div>)}</div>
         </div>
 
         <div className="detail-section">
